@@ -1,33 +1,291 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
-import {
-  Crown, Coins, Trophy, Swords, Package, Shirt, User, Bot, Users, Timer, Zap, Flame, Sparkles,
-  Cpu, Wind, Flag, RotateCcw, Volume2, VolumeX, Check, Lock, X, Shield, Gem, Gift, History,
-  Star, RefreshCw, Play, Award, Shuffle, Eye, Trash2, Unlock, LayoutGrid, AlertTriangle,
-  TrendingUp, TrendingDown, Minus, Infinity as InfinityIcon, ChevronLeft, Target, Search, Ban, Tv,
-  Send, Clock, ShieldAlert, ShieldCheck, Activity, KeyRound, Gamepad2, LogOut, UserPlus, LogIn, EyeOff, Landmark, Orbit, Undo2,
-  Plus, Globe, Cloud, CloudOff, Copy,
-} from 'lucide-react';
-import { initializeApp } from 'firebase/app';
-import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, query, where, runTransaction, increment, deleteField,
-} from 'firebase/firestore';
+import React, { useState, useEffect, useRef } from 'react';
+import { Crown, Swords, Package, Shirt, User, Bot, Users, Globe, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 
-/* =====================================================================
-   1) SATRANÇ MOTORU (Web Worker içinde de çalışır — kendi kendine yeterli)
-   ===================================================================== */
-// ENGINE-START
-function createEngine() {
-  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
-  const PST = {
-    p: [0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0],
-    n: [-50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30, -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20, -40, -50, -40, -30, -30, -30, -30, -40, -50],
-    b: [-20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10, -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20, -10, -10, -10, -10, -10, -10, -20],
-    r: [0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0],
-    q: [-20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10, -10, -20],
-    k: [-30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20],
-    ke: [-50, -40, -30, -20, -20, -30, -40, -50, -30, -20, -10, 0, 0, -10, -20, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -30, 0, 0, 0, 0, -30, -30, -50, -30, -30, -30, -30, -30, -30, -50],
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ padding: 20, background: '#18090c', color: '#fecaca', minHeight: '100vh', fontFamily: 'monospace' }}>
+          <div style={{ fontWeight: 900, fontSize: 16, marginBottom: 10 }}>Çalışma Zamanı Hatası:</div>
+          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{String(this.state.error)}</pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const START_BOARD = [
+  'br', 'bn', 'bb', 'bq', 'bk', 'bb', 'bn', 'br',
+  'bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp',
+  null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null,
+  'wp', 'wp', 'wp', 'wp', 'wp', 'wp', 'wp', 'wp',
+  'wr', 'wn', 'wb', 'wq', 'wk', 'wb', 'wn', 'wr',
+];
+
+const GLYPHS = {
+  wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
+  bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟',
+};
+
+function RoyalChessInner() {
+  const [user, setUser] = useState('');
+  const [nameInput, setNameInput] = useState('');
+  const [tab, setTab] = useState('play');
+  const [mode, setMode] = useState('ai');
+  const [board, setBoard] = useState(START_BOARD);
+  const [turn, setTurn] = useState('w');
+  const [selected, setSelected] = useState(null);
+  const [flipped, setFlipped] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [gold, setGold] = useState(150);
+  const [elo, setElo] = useState(400);
+  const boardRef = useRef(board);
+  boardRef.current = board;
+
+  useEffect(() => {
+    if (mode !== 'ai' || turn !== 'b') return undefined;
+    const t = setTimeout(() => {
+      const b = boardRef.current.slice();
+      const blackPieces = [];
+      const emptyOrWhite = [];
+      for (let i = 0; i < 64; i++) {
+        if (b[i] && b[i][0] === 'b') blackPieces.push(i);
+        if (!b[i] || b[i][0] === 'w') emptyOrWhite.push(i);
+      }
+      if (!blackPieces.length || !emptyOrWhite.length) {
+        setTurn('w');
+        return;
+      }
+      const from = blackPieces[Math.floor(Math.random() * blackPieces.length)];
+      const targets = emptyOrWhite.filter((idx) => idx !== from);
+      const to = targets[Math.floor(Math.random() * targets.length)];
+      b[to] = b[from];
+      b[from] = null;
+      setBoard(b);
+      setTurn('w');
+    }, 350);
+    return () => clearTimeout(t);
+  }, [mode, turn]);
+
+  if (!user) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#090b10', color: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: 'sans-serif' }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setUser((nameInput || 'Oyuncu').trim() || 'Oyuncu');
+          }}
+          style={{ width: '100%', maxWidth: 380, background: '#121622', border: '1px solid #262d40', borderRadius: 18, padding: 20 }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 24, fontWeight: 900, color: '#f5c542' }}>
+            <Crown size={26} /> ROYAL CHESS
+          </div>
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#94a3b8', marginTop: 6 }}>Hızlı Başlangıç</div>
+          <input
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+            placeholder="Kullanıcı adın"
+            style={{ width: '100%', marginTop: 16, padding: '12px 14px', borderRadius: 12, border: '1px solid #262d40', background: '#0d1018', color: '#f8fafc', fontSize: 15, boxSizing: 'border-box' }}
+          />
+          <button
+            type="submit"
+            style={{ width: '100%', marginTop: 14, padding: '13px 0', borderRadius: 12, border: 0, background: 'linear-gradient(180deg,#ffdf7e,#e0a526)', color: '#1a1205', fontWeight: 900, fontSize: 15, cursor: 'pointer' }}
+          >
+            GİRİŞ YAP
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  const onSquare = (sq) => {
+    if (mode === 'ai' && turn !== 'w') return;
+    const p = board[sq];
+    if (selected !== null && selected !== sq) {
+      if (!board[sq] || board[sq][0] !== turn) {
+        const next = board.slice();
+        next[sq] = next[selected];
+        next[selected] = null;
+        setBoard(next);
+        setSelected(null);
+        setTurn(turn === 'w' ? 'b' : 'w');
+        if (mode === 'ai') setGold((g) => g + 5);
+        return;
+      }
+    }
+    setSelected(p && p[0] === turn ? sq : null);
   };
-  const KN = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
-  const KG = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
-  const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
-  const ORTH = [[-1, 0], [1, 0],
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#090b10', color: '#f8fafc', paddingBottom: 80, fontFamily: 'sans-serif' }}>
+      <header style={{ position: 'sticky', top: 0, zIndex: 20, background: '#0d1018', borderBottom: '1px solid #262d40', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 900, color: '#f5c542' }}>
+          <Crown size={18} /> ROYAL CHESS
+        </div>
+        <div style={{ display: 'flex', gap: 10, fontSize: 13, fontWeight: 800 }}>
+          <span style={{ color: '#f5c542' }}>{gold} Altın</span>
+          <span style={{ color: '#4ade80' }}>{elo} ELO</span>
+        </div>
+      </header>
+
+      <div style={{ maxWidth: 480, margin: '0 auto', padding: '14px 12px' }}>
+        {tab === 'play' && (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginBottom: 12 }}>
+              {[
+                ['ai', 'Bot', Bot],
+                ['pvp', '2 Kişi', Users],
+                ['online', 'Online', Globe],
+              ].map(([id, label, Ic]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setMode(id)}
+                  style={{ padding: '10px 6px', borderRadius: 12, border: mode === id ? '1.5px solid #f5c542' : '1px solid #262d40', background: mode === id ? '#1a2030' : '#121622', color: '#f8fafc', fontWeight: 800, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer' }}
+                >
+                  <Ic size={18} color={mode === id ? '#f5c542' : '#94a3b8'} />
+                  <span style={{ fontSize: 12 }}>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#94a3b8', marginBottom: 6, fontWeight: 700 }}>
+              <span>Oyuncu: {user}</span>
+              <span>Sıra: {turn === 'w' ? 'Beyaz' : 'Siyah'}</span>
+            </div>
+
+            <div style={{ width: '100%', aspectRatio: '1 / 1', display: 'grid', gridTemplateColumns: 'repeat(8,1fr)', gridTemplateRows: 'repeat(8,1fr)', borderRadius: 8, overflow: 'hidden', border: '2px solid #262d40' }}>
+              {Array.from({ length: 64 }).map((_, idx) => {
+                const sq = flipped ? 63 - idx : idx;
+                const r = sq >> 3;
+                const c = sq & 7;
+                const light = (r + c) % 2 === 0;
+                const piece = board[sq];
+                const isSel = selected === sq;
+                return (
+                  <button
+                    key={sq}
+                    type="button"
+                    onClick={() => onSquare(sq)}
+                    style={{
+                      border: 0,
+                      padding: 0,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 'clamp(22px, 6.5vw, 40px)',
+                      background: isSel ? '#facc15' : light ? '#f0d9b5' : '#b58863',
+                      color: piece && piece[0] === 'w' ? '#ffffff' : '#111827',
+                      textShadow: piece && piece[0] === 'w' ? '0 1px 3px rgba(0,0,0,0.85)' : 'none',
+                    }}
+                  >
+                    {piece ? GLYPHS[piece] : ''}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 12 }}>
+              <button
+                type="button"
+                onClick={() => { setBoard(START_BOARD); setTurn('w'); setSelected(null); setElo((e) => e + 10); }}
+                style={{ padding: '11px 0', borderRadius: 12, border: 0, background: 'linear-gradient(180deg,#ffdf7e,#e0a526)', color: '#1a1205', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}
+              >
+                <Play size={16} /> Yeni Maç
+              </button>
+              <button
+                type="button"
+                onClick={() => setFlipped((f) => !f)}
+                style={{ padding: '11px 0', borderRadius: 12, border: '1px solid #2c3550', background: '#1a2030', color: '#f8fafc', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}
+              >
+                <RotateCcw size={16} /> Çevir
+              </button>
+              <button
+                type="button"
+                onClick={() => setSound((s) => !s)}
+                style={{ padding: '11px 0', borderRadius: 12, border: '1px solid #2c3550', background: '#1a2030', color: '#f8fafc', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}
+              >
+                {sound ? <Volume2 size={16} /> : <VolumeX size={16} />} Ses
+              </button>
+            </div>
+          </>
+        )}
+
+        {tab === 'crates' && (
+          <div style={{ background: '#121622', border: '1px solid #262d40', borderRadius: 16, padding: 16 }}>
+            <div style={{ fontWeight: 900, fontSize: 18 }}>Kasalar</div>
+            <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 6 }}>150 Altın karşılığında sandık açabilirsin.</div>
+            <button
+              type="button"
+              disabled={gold < 150}
+              onClick={() => setGold((g) => g - 150)}
+              style={{ marginTop: 14, width: '100%', padding: '12px 0', borderRadius: 12, border: 0, background: gold >= 150 ? '#f5c542' : '#1e2436', color: gold >= 150 ? '#1a1205' : '#64748b', fontWeight: 900, cursor: gold >= 150 ? 'pointer' : 'not-allowed' }}
+            >
+              Çırak Sandığı Aç (150 Altın)
+            </button>
+          </div>
+        )}
+
+        {tab === 'inventory' && (
+          <div style={{ background: '#121622', border: '1px solid #262d40', borderRadius: 16, padding: 16 }}>
+            <div style={{ fontWeight: 900, fontSize: 18 }}>Dolap</div>
+            <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 6 }}>Kuşanılan set: Turnuva Standart</div>
+          </div>
+        )}
+
+        {tab === 'profile' && (
+          <div style={{ background: '#121622', border: '1px solid #262d40', borderRadius: 16, padding: 16 }}>
+            <div style={{ fontWeight: 900, fontSize: 18 }}>{user}</div>
+            <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 6 }}>ELO: {elo} • Altın: {gold}</div>
+            <button
+              type="button"
+              onClick={() => setUser('')}
+              style={{ marginTop: 14, width: '100%', padding: '11px 0', borderRadius: 12, border: '1px solid rgba(248,113,113,0.45)', background: 'rgba(220,38,38,0.15)', color: '#fca5a5', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}
+            >
+              <X size={16} /> Çıkış Yap
+            </button>
+          </div>
+        )}
+      </div>
+
+      <nav style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#0d1018', borderTop: '1px solid #262d40', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', height: 64 }}>
+        {[
+          ['play', 'Oyna', Swords],
+          ['crates', 'Kasalar', Package],
+          ['inventory', 'Dolap', Shirt],
+          ['profile', 'Profil', User],
+        ].map(([id, label, Ic]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            style={{ border: 0, background: 'transparent', color: tab === id ? '#f5c542' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+          >
+            <Ic size={20} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <RoyalChessInner />
+    </ErrorBoundary>
+  );
+}
